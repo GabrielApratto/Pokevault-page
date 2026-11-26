@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background-color: #3b0008;
+  background-image:
+    linear-gradient(rgba(43, 0, 7, 0.82), rgba(43, 0, 7, 0.82)),
+    url('/pokeball-pattern.jpg');
+  background-position: center top;
+  background-size: 416px 738px;
+  background-repeat: repeat;
+  background-attachment: fixed;
+}
