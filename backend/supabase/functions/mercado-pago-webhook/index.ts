@@ -54,15 +54,32 @@ Deno.serve(async (request) => {
     return Response.json({ error: "Webhook não está configurado." }, { status: 500 });
   }
 
-  let body: { type?: string; action?: string; data?: { id?: string | number } };
+  let body: {
+    id?: string | number;
+    type?: string;
+    topic?: string;
+    action?: string;
+    data?: { id?: string | number };
+  };
   try {
     body = await request.json();
   } catch {
     return Response.json({ error: "Corpo inválido." }, { status: 400 });
   }
   const url = new URL(request.url);
-  const paymentId = String(url.searchParams.get("data.id") || body.data?.id || "");
-  const eventType = url.searchParams.get("type") || body.type || body.action || "";
+  const paymentId = String(
+    url.searchParams.get("data.id")
+      || url.searchParams.get("id")
+      || body.data?.id
+      || body.id
+      || "",
+  );
+  const eventType = url.searchParams.get("type")
+    || url.searchParams.get("topic")
+    || body.type
+    || body.topic
+    || body.action
+    || "";
   if (!paymentId || (!eventType.includes("payment") && eventType !== "payment")) {
     return Response.json({ received: true });
   }
