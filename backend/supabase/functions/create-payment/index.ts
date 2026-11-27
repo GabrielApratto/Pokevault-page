@@ -121,7 +121,11 @@ Deno.serve(async (request) => {
   }
 
   const preference = await preferenceResponse.json().catch(() => null);
-  if (!preferenceResponse.ok || !preference?.id || !preference?.init_point) {
+  const isTestToken = accessToken.startsWith("TEST-");
+  const checkoutUrl = isTestToken
+    ? preference?.sandbox_init_point
+    : preference?.init_point;
+  if (!preferenceResponse.ok || !preference?.id || !checkoutUrl) {
     const { error: failureUpdateError } = await admin.from("pagamentos_pokevault")
       .update({ status: "preference_error", atualizado_em: new Date().toISOString() })
       .eq("referencia_externa", externalReference);
@@ -163,5 +167,5 @@ Deno.serve(async (request) => {
     return Response.json({ error: "Não foi possível registrar o checkout. Tente novamente." }, { status: 500, headers: corsHeaders });
   }
 
-  return Response.json({ checkoutUrl: preference.init_point }, { headers: corsHeaders });
+  return Response.json({ checkoutUrl }, { headers: corsHeaders });
 });
