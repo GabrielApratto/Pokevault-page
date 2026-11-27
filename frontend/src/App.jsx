@@ -80,7 +80,8 @@ export default function App() {
 
     async function init() {
       try {
-        const { data } = await supabase.auth.getSession();
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw new Error(sessionError.message);
         if (!active) return;
         const currentSession = data?.session || null;
         setSession(currentSession);
