@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 
 export default function HeroShowcase({ totalGames }) {
   return (
@@ -13,14 +13,13 @@ export default function HeroShowcase({ totalGames }) {
           Sua Jornada Pokémon em um só lugar
         </h1>
         <p className="text-sm sm:text-base text-slate-400 leading-relaxed">
-          O <strong className="text-white">PokéVault</strong> reúne emulação rápida, biblioteca organizada e download direto das ROMs para{' '}
+          O <strong className="text-white">PokéVault</strong> reúne emulação rápida e uma biblioteca organizada de jogos para{' '}
           <strong className="text-white">GBA</strong>, <strong className="text-white">NDS</strong> e{' '}
           <strong className="text-white">3DS</strong> com visual moderno e Save States instantâneos.
         </p>
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <a href="#jogos" className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#e11d48] hover:bg-[#f43f5e] text-white font-bold text-sm transition shadow-lg shadow-rose-950/40">
-            <Download className="w-4 h-4" />
-            Baixar Jogos ({totalGames})
+            Ver catálogo ({totalGames})
           </a>
           <a href="#emuladores" className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] text-white font-bold text-sm transition">
             Conhecer Emuladores

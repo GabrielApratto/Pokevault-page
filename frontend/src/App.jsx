@@ -16,8 +16,10 @@ import HeroShowcase from './components/HeroShowcase';
 import FeaturesAndEmulators from './components/FeaturesAndEmulators';
 import AuthGateCard from './components/AuthGateCard';
 import GamesDownloadSection from './components/GamesDownloadSection';
+import DownloadsPage from './components/DownloadsPage';
 
 export default function App() {
+  const [downloadsPage, setDownloadsPage] = useState(window.location.hash === '#/downloads');
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [podeAcessarApp, setPodeAcessarApp] = useState(false);
@@ -26,6 +28,15 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const accessRequestId = useRef(0);
+
+  useEffect(() => {
+    function syncPageWithHash() {
+      setDownloadsPage(window.location.hash === '#/downloads');
+    }
+
+    window.addEventListener('hashchange', syncPageWithHash);
+    return () => window.removeEventListener('hashchange', syncPageWithHash);
+  }, []);
 
   async function loadAccessForUser(userId) {
     const requestId = ++accessRequestId.current;
@@ -175,14 +186,6 @@ export default function App() {
     }
   }
 
-  function handleRequireAccess() {
-    if (!session) {
-      handleLoginGoogle();
-      return;
-    }
-    document.getElementById('acesso')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-
   useEffect(() => {
     const paymentStatus = new URLSearchParams(window.location.search).get('pagamento');
     if (
@@ -207,7 +210,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen text-slate-100 flex flex-col">
-      <Navbar totalGames={games.length} />
+      <Navbar totalGames={games.length} canDownload={Boolean(session && podeAcessarApp)} />
       <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-8 space-y-12">
         {error && (
           <div className="flex items-start gap-3 p-4 rounded-2xl bg-red-950/60 border border-red-500/35 text-red-200 text-sm">
@@ -215,29 +218,43 @@ export default function App() {
             <span>{error}</span>
           </div>
         )}
-        <AuthGateCard
-          session={session}
-          podeAcessarApp={podeAcessarApp}
-          authLoading={authLoading}
-          paymentLoading={paymentLoading}
-          onLoginGoogle={handleLoginGoogle}
-          onLoginEmail={handleLoginEmail}
-          onSignUpEmail={handleSignUpEmail}
-          onLogout={handleLogout}
-          onPurchase={handlePurchase}
-          onRefreshAccess={handleRefreshAccess}
-        />
-        <HeroShowcase totalGames={games.length} />
-        <FeaturesAndEmulators />
-        <GamesDownloadSection
-          games={games}
-          setGames={setGames}
-          loading={loading}
-          onRefresh={fetchGames}
-          session={session}
-          podeAcessarApp={podeAcessarApp}
-          onRequireAuth={handleRequireAccess}
-        />
+        {downloadsPage ? (
+          session && podeAcessarApp ? (
+            <DownloadsPage games={games} loading={loading} onRefresh={fetchGames} />
+          ) : (
+            <section className="rounded-3xl border border-amber-500/30 bg-[#140d14] p-8 text-center">
+              <h1 className="text-xl font-extrabold text-white">Downloads disponíveis após a validação do pagamento</h1>
+              <p className="mt-2 text-sm text-slate-400">
+                Entre na sua conta e confirme o pagamento para acessar o aplicativo e os jogos.
+              </p>
+              <a href="#topo" className="mt-5 inline-flex rounded-xl bg-[#e11d48] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#f43f5e]">
+                Voltar ao início
+              </a>
+            </section>
+          )
+        ) : (
+          <>
+            <AuthGateCard
+              session={session}
+              podeAcessarApp={podeAcessarApp}
+              authLoading={authLoading}
+              paymentLoading={paymentLoading}
+              onLoginGoogle={handleLoginGoogle}
+              onLoginEmail={handleLoginEmail}
+              onSignUpEmail={handleSignUpEmail}
+              onLogout={handleLogout}
+              onPurchase={handlePurchase}
+              onRefreshAccess={handleRefreshAccess}
+            />
+            <HeroShowcase totalGames={games.length} />
+            <FeaturesAndEmulators />
+            <GamesDownloadSection
+              games={games}
+              loading={loading}
+              onRefresh={fetchGames}
+            />
+          </>
+        )}
       </main>
       <footer className="border-t border-white/[0.06] py-6 text-center text-xs text-slate-500">
         PokéVault • Biblioteca & Emulador Multi-Geração
