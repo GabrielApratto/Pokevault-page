@@ -81,9 +81,10 @@ export const APP_FEATURES = [
 ];
 
 export function formatBytes(bytes) {
-  if (!bytes || typeof bytes !== 'number') return 'Tamanho N/D';
+  if (!Number.isFinite(bytes) || bytes <= 0) return 'Tamanho N/D';
   const mb = bytes / (1024 * 1024);
-  if (mb < 1) return `${(bytes / 1024).toFixed(0)} KB`;
+  if (bytes < 1024) return `${bytes} bytes`;
+  if (mb < 1) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${mb.toFixed(1)} MB`;
 }
 
@@ -98,8 +99,8 @@ export function cleanRawName(fileName = '') {
   return fileName
     .replace(/\.[^/.]+$/, '')
     .replace(/^\d+\s*-\s*/, '')
-    .replace(/[()[\]]/g, '')
     .replace(/\[[^\]]*\]/g, '')
+    .replace(/[()[\]]/g, '')
     .replace(/[_]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -115,6 +116,7 @@ export function enrichGame(rawFile, index) {
     'from-[#ec4899] via-[#db2777] to-[#9d174d]',
   ];
   return {
+    ...rawFile,
     id: rawFile.id || rawFile.name,
     name: rawFile.name,
     customUrl: rawFile.customUrl || null,

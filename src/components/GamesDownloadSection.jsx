@@ -1,9 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { Download, ExternalLink, Plus, RefreshCw } from 'lucide-react';
+import { Download, ExternalLink, Lock, Plus, RefreshCw } from 'lucide-react';
 import { cleanRawName, enrichGame, formatBytes } from '../data/siteContent';
-import { getPublicGameUrl } from '../lib/supabase';
+import { createGameDownloadUrl } from '../lib/accessControl';
 
-export default function GamesDownloadSection({ games, setGames, loading, onRefresh }) {
+export default function GamesDownloadSection({
+  games,
+  setGames,
+  loading,
+  onRefresh,
+  session,
+  podeAcessarApp,
+  onRequireAuth,
+}) {
   const [consoleFilter, setConsoleFilter] = useState('TODOS');
   const [showAddForm, setShowAddForm] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -11,6 +19,8 @@ export default function GamesDownloadSection({ games, setGames, loading, onRefre
   const [newConsole, setNewConsole] = useState('GBA');
   const [newDownloadUrl, setNewDownloadUrl] = useState('');
   const [newSizeMb, setNewSizeMb] = useState('');
+  const [downloadingGameId, setDownloadingGameId] = useState(null);
+  const [downloadError, setDownloadError] = useState('');
 
   const filteredGames = useMemo(() => {
     if (consoleFilter === 'TODOS') return games;
@@ -40,6 +50,30 @@ export default function GamesDownloadSection({ games, setGames, loading, onRefre
     setNewDownloadUrl('');
     setNewSizeMb('');
     setShowAddForm(false);
+  }
+
+  function canDownloadGame() {
+    return Boolean(session && podeAcessarApp);
+  }
+
+  async function handleDownload(game) {
+    setDownloadError('');
+    setDownloadingGameId(game.id);
+    try {
+      if (game.customUrl) {
+        const externalUrl = new URL(game.customUrl, window.location.origin);
+        if (externalUrl.protocol !== 'https:' && externalUrl.protocol !== 'http:') {
+          throw new Error('O link de download não usa um protocolo permitido.');
+        }
+        window.location.assign(externalUrl.href);
+        return;
+      }
+      const downloadUrl = await createGameDownloadUrl(game.caminhoStorage || `games/${game.name}`);
+      window.location.assign(downloadUrl);
+    } catch (error) {
+      setDownloadError(error?.message || 'Não foi possível iniciar o download.');
+      setDownloadingGameId(null);
+    }
   }
 
   return (
@@ -86,6 +120,12 @@ export default function GamesDownloadSection({ games, setGames, loading, onRefre
           </button>
         </div>
       </div>
+
+      {downloadError && (
+        <p role="alert" className="rounded-xl border border-red-500/30 bg-red-950/40 px-4 py-3 text-xs text-red-200">
+          {downloadError}
+        </p>
+      )}
 
       {showAddForm && (
         <form onSubmit={handleAddGame} className="rounded-2xl bg-[#0b101d] border border-white/[0.09] p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -148,7 +188,7 @@ export default function GamesDownloadSection({ games, setGames, loading, onRefre
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredGames.map((game) => {
-            const downloadHref = game.customUrl || getPublicGameUrl(game.name);
+            const unlocked = canDownloadGame(game);
             return (
               <article key={game.id} className="rounded-[24px] p-2 bg-[#111726] border border-white/[0.1] flex flex-col justify-between gap-4">
                 <div className={`relative h-52 rounded-[18px] bg-gradient-to-br ${game.gradient} p-5 flex flex-col justify-between overflow-hidden text-white`}>
@@ -171,17 +211,27 @@ export default function GamesDownloadSection({ games, setGames, loading, onRefre
                   <p className="text-xs text-slate-400 line-clamp-2">{game.description}</p>
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-mono text-slate-500 truncate">{game.name}</span>
-                    <a
-                      href={downloadHref}
-                      download={game.name}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e11d48] hover:bg-[#f43f5e] text-white font-bold text-xs shrink-0 transition"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Baixar
-                      <ExternalLink className="w-3 h-3 opacity-75" />
-                    </a>
+                    {unlocked ? (
+                      <button
+                        type="button"
+                        onClick={() => handleDownload(game)}
+                        disabled={downloadingGameId === game.id}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#e11d48] hover:bg-[#f43f5e] text-white font-bold text-xs shrink-0 transition"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        {downloadingGameId === game.id ? 'Preparando...' : 'Baixar'}
+                        <ExternalLink className="w-3 h-3 opacity-75" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={onRequireAuth}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] text-slate-300 font-bold text-xs shrink-0 transition cursor-pointer"
+                      >
+                        <Lock className="w-3.5 h-3.5" />
+                        {!session ? 'Entrar' : 'Pagar para liberar'}
+                      </button>
+                    )}
                   </div>
                 </div>
               </article>
