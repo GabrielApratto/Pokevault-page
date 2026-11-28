@@ -257,6 +257,7 @@ export default function App() {
               paymentLoading={paymentLoading}
               onLoginGoogle={handleLoginGoogle}
               onLoginEmail={handleLoginEmail}
+              onForgotPassword={sendPasswordRecoveryEmail}
               onSignUpEmail={handleSignUpEmail}
               onLogout={handleLogout}
               onPurchase={handlePurchase}

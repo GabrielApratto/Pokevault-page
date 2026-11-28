@@ -8,6 +8,7 @@ export default function AuthGateCard({
   paymentLoading,
   onLoginGoogle,
   onLoginEmail,
+  onForgotPassword,
   onSignUpEmail,
   onLogout,
   onPurchase,
@@ -17,15 +18,28 @@ export default function AuthGateCard({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [recoveryMessage, setRecoveryMessage] = useState('');
+  const [recoveryError, setRecoveryError] = useState('');
 
   async function handleSubmit(event) {
     event.preventDefault();
     setSubmitting(true);
+    setRecoveryMessage('');
+    setRecoveryError('');
     try {
       if (mode === 'login') {
         await onLoginEmail(email, password);
-      } else {
+      } else if (mode === 'signup') {
         await onSignUpEmail(email, password);
+      } else {
+        await onForgotPassword(email);
+        setRecoveryMessage('Se este e-mail estiver cadastrado, você receberá um link para redefinir sua senha.');
+      }
+    } catch (error) {
+      if (mode === 'recovery') {
+        setRecoveryError(error?.message || 'Não foi possível enviar o link de recuperação.');
+      } else {
+        throw error;
       }
     } finally {
       setSubmitting(false);
@@ -50,7 +64,9 @@ export default function AuthGateCard({
             Acesso Restrito
           </div>
           <h3 className="text-lg font-extrabold text-white">
-            Entre ou cadastre-se para verificar seu acesso
+            {mode === 'recovery'
+              ? 'Recupere o acesso à sua conta'
+              : 'Entre ou cadastre-se para verificar seu acesso'}
           </h3>
           <p className="text-xs text-slate-400">
             O acesso ao app do emulador e aos jogos requer pagamento confirmado.
@@ -59,22 +75,24 @@ export default function AuthGateCard({
 
         <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-stretch gap-5">
           <form onSubmit={handleSubmit} className="space-y-3">
-            <div className="inline-flex rounded-xl bg-white/[0.06] p-1">
-              <button
-                type="button"
-                onClick={() => setMode('login')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${mode === 'login' ? 'bg-[#e11d48] text-white' : 'text-slate-400 hover:text-white'}`}
-              >
-                Entrar
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('signup')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${mode === 'signup' ? 'bg-[#e11d48] text-white' : 'text-slate-400 hover:text-white'}`}
-              >
-                Cadastrar
-              </button>
-            </div>
+            {mode !== 'recovery' && (
+              <div className="inline-flex rounded-xl bg-white/[0.06] p-1">
+                <button
+                  type="button"
+                  onClick={() => setMode('login')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${mode === 'login' ? 'bg-[#e11d48] text-white' : 'text-slate-400 hover:text-white'}`}
+                >
+                  Entrar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode('signup')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${mode === 'signup' ? 'bg-[#e11d48] text-white' : 'text-slate-400 hover:text-white'}`}
+                >
+                  Cadastrar
+                </button>
+              </div>
+            )}
 
             <input
               type="email"
@@ -85,31 +103,69 @@ export default function AuthGateCard({
               autoComplete="email"
               className="w-full rounded-xl bg-[#070b14] border border-white/[0.1] px-3.5 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e11d48]"
             />
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Senha"
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              className="w-full rounded-xl bg-[#070b14] border border-white/[0.1] px-3.5 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e11d48]"
-            />
+            {mode !== 'recovery' && (
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                placeholder="Senha"
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                className="w-full rounded-xl bg-[#070b14] border border-white/[0.1] px-3.5 py-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#e11d48]"
+              />
+            )}
+            {recoveryMessage && (
+              <p role="status" className="text-xs leading-relaxed text-emerald-300">{recoveryMessage}</p>
+            )}
+            {recoveryError && (
+              <p role="alert" className="text-xs leading-relaxed text-red-300">{recoveryError}</p>
+            )}
             <button
               type="submit"
               disabled={submitting}
               className="inline-flex w-full items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#e11d48] hover:bg-[#f43f5e] text-white font-extrabold text-xs disabled:opacity-50 transition cursor-pointer"
             >
-              {mode === 'login' ? <LogIn className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
-              {submitting ? 'Processando...' : mode === 'login' ? 'Entrar com e-mail' : 'Criar conta'}
+              {mode === 'login' ? <LogIn className="w-4 h-4" /> : mode === 'signup' ? <UserPlus className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+              {submitting
+                ? 'Processando...'
+                : mode === 'login' ? 'Entrar com e-mail' : mode === 'signup' ? 'Criar conta' : 'Enviar link de recuperação'}
             </button>
+            {mode === 'login' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('recovery');
+                  setRecoveryMessage('');
+                  setRecoveryError('');
+                }}
+                className="text-xs font-semibold text-[#fda4af] transition hover:text-white"
+              >
+                Esqueci minha senha
+              </button>
+            )}
+            {mode === 'recovery' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login');
+                  setRecoveryMessage('');
+                  setRecoveryError('');
+                }}
+                className="text-xs font-semibold text-slate-300 transition hover:text-white"
+              >
+                Voltar para entrar
+              </button>
+            )}
           </form>
 
-          <div className="hidden md:flex items-center">
-            <span className="h-full w-px bg-white/[0.08]" />
-          </div>
+          {mode !== 'recovery' && (
+            <div className="hidden md:flex items-center">
+              <span className="h-full w-px bg-white/[0.08]" />
+            </div>
+          )}
 
-          <div className="flex md:items-center">
+          {mode !== 'recovery' && <div className="flex md:items-center">
             <button
               type="button"
               onClick={onLoginGoogle}
@@ -118,7 +174,7 @@ export default function AuthGateCard({
               <LogIn className="w-4 h-4" />
               Entrar com Google
             </button>
-          </div>
+          </div>}
         </div>
       </div>
     );
