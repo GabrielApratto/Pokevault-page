@@ -49,6 +49,19 @@ export async function signInWithEmail(email, password) {
   return data;
 }
 
+export async function sendPasswordRecoveryEmail(email) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin,
+  });
+
+  if (error) throw new Error(error.message);
+}
+
+export async function updateUserPassword(password) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw new Error(error.message);
+}
+
 export async function signUpWithEmail(email, password) {
   const { data, error } = await supabase.auth.signUp({
     email,

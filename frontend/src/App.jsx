@@ -9,7 +9,9 @@ import {
   signInWithEmail,
   signInWithGoogle,
   signOutUser,
+  sendPasswordRecoveryEmail,
   signUpWithEmail,
+  updateUserPassword,
 } from './lib/accessControl';
 import Navbar from './components/Navbar';
 import HeroShowcase from './components/HeroShowcase';
@@ -17,11 +19,13 @@ import FeaturesAndEmulators from './components/FeaturesAndEmulators';
 import AuthGateCard from './components/AuthGateCard';
 import GamesDownloadSection from './components/GamesDownloadSection';
 import DownloadsPage from './components/DownloadsPage';
+import PasswordRecoveryCard from './components/PasswordRecoveryCard';
 
 export default function App() {
   const [downloadsPage, setDownloadsPage] = useState(window.location.hash === '#/downloads');
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [podeAcessarApp, setPodeAcessarApp] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [games, setGames] = useState([]);
@@ -107,8 +111,9 @@ export default function App() {
     init();
     fetchGames();
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
       if (!active) return;
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true);
       setSession(newSession || null);
       setPodeAcessarApp(false);
       window.setTimeout(() => {
@@ -210,7 +215,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen text-slate-100 flex flex-col">
-      <Navbar totalGames={games.length} canDownload={Boolean(session && podeAcessarApp)} />
+      <Navbar
+        totalGames={games.length}
+        canDownload={Boolean(session && podeAcessarApp)}
+        session={session}
+        podeAcessarApp={podeAcessarApp}
+        onForgotPassword={sendPasswordRecoveryEmail}
+      />
       <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-8 space-y-12">
         {error && (
           <div className="flex items-start gap-3 p-4 rounded-2xl bg-red-950/60 border border-red-500/35 text-red-200 text-sm">
@@ -218,7 +229,12 @@ export default function App() {
             <span>{error}</span>
           </div>
         )}
-        {downloadsPage ? (
+        {passwordRecovery ? (
+          <PasswordRecoveryCard
+            onUpdatePassword={updateUserPassword}
+            onFinish={() => setPasswordRecovery(false)}
+          />
+        ) : downloadsPage ? (
           session && podeAcessarApp ? (
             <DownloadsPage games={games} loading={loading} onRefresh={fetchGames} />
           ) : (
