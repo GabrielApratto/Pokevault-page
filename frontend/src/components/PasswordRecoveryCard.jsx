@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { KeyRound } from 'lucide-react';
 
 export default function PasswordRecoveryCard({ onUpdatePassword, onFinish }) {
@@ -7,6 +7,12 @@ export default function PasswordRecoveryCard({ onUpdatePassword, onFinish }) {
   const [submitting, setSubmitting] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!completed) return undefined;
+    const timeoutId = window.setTimeout(onFinish, 1500);
+    return () => window.clearTimeout(timeoutId);
+  }, [completed, onFinish]);
 
   async function handleSubmit(event) {
     event.preventDefault();

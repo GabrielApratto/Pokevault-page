@@ -25,7 +25,9 @@ export default function App() {
   const [downloadsPage, setDownloadsPage] = useState(window.location.hash === '#/downloads');
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [passwordRecovery, setPasswordRecovery] = useState(false);
+  const [passwordRecovery, setPasswordRecovery] = useState(
+    window.location.hash === '#/reset-password',
+  );
   const [podeAcessarApp, setPodeAcessarApp] = useState(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [games, setGames] = useState([]);
@@ -36,6 +38,7 @@ export default function App() {
   useEffect(() => {
     function syncPageWithHash() {
       setDownloadsPage(window.location.hash === '#/downloads');
+      setPasswordRecovery(window.location.hash === '#/reset-password');
     }
 
     window.addEventListener('hashchange', syncPageWithHash);
@@ -213,6 +216,20 @@ export default function App() {
     };
   }, [session, podeAcessarApp]);
 
+  if (passwordRecovery) {
+    return (
+      <main className="flex min-h-screen items-center justify-center px-6 py-12">
+        <PasswordRecoveryCard
+          onUpdatePassword={updateUserPassword}
+          onFinish={() => {
+            setPasswordRecovery(false);
+            window.location.hash = '#topo';
+          }}
+        />
+      </main>
+    );
+  }
+
   return (
     <div className="min-h-screen text-slate-100 flex flex-col">
       <Navbar
@@ -229,12 +246,7 @@ export default function App() {
             <span>{error}</span>
           </div>
         )}
-        {passwordRecovery ? (
-          <PasswordRecoveryCard
-            onUpdatePassword={updateUserPassword}
-            onFinish={() => setPasswordRecovery(false)}
-          />
-        ) : downloadsPage ? (
+        {downloadsPage ? (
           session && podeAcessarApp ? (
             <DownloadsPage games={games} loading={loading} onRefresh={fetchGames} />
           ) : (
